@@ -21,6 +21,37 @@ _TYT80 = (
     "TYT80 use of a deprecated typing module member superseded by builtins: '{name}'"
 )
 _TYT81 = "TYT81 use of a deprecated typing module member with planned removal: '{name}'"
+_TYT90 = "TYT90 use 'collections.abc.{replacement}' instead of 'typing.{name}'"
+
+# ByteString already has a removal warning (TYT81).
+_ABC_ALIASES = frozenset(
+    {
+        "AbstractSet",
+        "AsyncGenerator",
+        "AsyncIterable",
+        "AsyncIterator",
+        "Awaitable",
+        "Callable",
+        "Collection",
+        "Container",
+        "Coroutine",
+        "Generator",
+        "Hashable",
+        "ItemsView",
+        "Iterable",
+        "Iterator",
+        "KeysView",
+        "Mapping",
+        "MappingView",
+        "MutableMapping",
+        "MutableSequence",
+        "MutableSet",
+        "Reversible",
+        "Sequence",
+        "Sized",
+        "ValuesView",
+    }
+)
 
 
 @dataclasses.dataclass
@@ -59,6 +90,7 @@ class Plugin:
 
         :param option_manager: flake8's variant of the option parser object
         """
+        option_manager.extend_default_ignore(["TYT90"])
         option_manager.add_option(
             f"--{cls.name}-imported-name",
             default="t",
@@ -113,7 +145,9 @@ class TYTVisitor(ast.NodeVisitor):
             )
         )
         self._attrs_to_check = (
-            self._names_replaced_with_builtins | self._names_with_planned_removal
+            self._names_replaced_with_builtins
+            | self._names_with_planned_removal
+            | _ABC_ALIASES
         )
 
     def visit_If(self, node):
@@ -150,6 +184,9 @@ class TYTVisitor(ast.NodeVisitor):
             return
         if node.attr in self._names_replaced_with_builtins:
             message = _TYT80.format(name=node.attr)
+        elif node.attr in _ABC_ALIASES:
+            replacement = "Set" if node.attr == "AbstractSet" else node.attr
+            message = _TYT90.format(name=node.attr, replacement=replacement)
         else:
             message = _TYT81.format(name=node.attr)
         self.collect.append((node, message))

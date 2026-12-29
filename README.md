@@ -23,6 +23,7 @@ pip install flake8-typing-as-t
 - `TYT03`: `from typing import X` usage
 - `TYT80`: Import of a name from `typing` which was deprecated in Python 3.9 and replaced with a builtin type.
 - `TYT81`: Import of a name from `typing` which was deprecated in Python 3.9 and has a planned removal.
+- `TYT90`: Use of a deprecated alias for a `collections.abc` type (ignored by default).
 
 ## Handling `typing-extensions`
 
@@ -70,6 +71,13 @@ The rationale for these omissions is that many of these renames and moves would 
 Is it significantly better to use `collections.abc.Iterator` rather than `typing.Iterator`?
 The benefit is unclear.
 However! It is definitely better to use `dict[A, B]` over `typing.Dict[A, B]`.
+
+If your project prefers the `collections.abc` names, enable `TYT90` with
+`flake8 --extend-select=TYT90` or set `extend-select = TYT90` in `.flake8`.
+For example, this flags `t.Mapping` and suggests `collections.abc.Mapping`.
+`t.AbstractSet` maps to `collections.abc.Set`, while `t.ByteString` still
+gets only its existing `TYT81` warning. If you replace Flake8's default
+`ignore` list, include `TYT90` there to keep it disabled.
 
 ## Inspiration and Rationale
 
